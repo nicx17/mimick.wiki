@@ -1,3 +1,5 @@
+****__this page is not up to date with the code__****
+
 # Architecture Overview
 
 This document describes the high-level architecture of `mimick`, a Linux desktop daemon for syncing media to Immich.
