@@ -11,8 +11,8 @@ The library view is an optional in-app browser for your Immich server's assets, 
 
 The library window opens instead of the settings window on the next launch. Settings remain accessible from the header bar gear button.
 
-| Photos (Light) | Photos (Dark) |
-| :---: | :---: |
+|                                                     Photos (Light)                                                     |                                                       Photos (Dark)                                                        |
+| :--------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------: |
 | ![Photos light](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/photos_page_view_sidebar_on.png) | ![Photos dark](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/photos_page_view_dark_sidebar_on.png) |
 
 ## Layout
@@ -24,6 +24,7 @@ The window uses a sidebar + content split.
 - **Library**
   - **Photos** — opens the timeline grid
   - **Explore** — People, Places, Things
+  - **Map** — every photo with a location (see [Map](#map))
   - **People** — everyone Immich has recognized (see [People](#people))
   - **Favorites** — assets you've marked as favorites (see [Favorites](#favorites))
   - **Archive** — archived assets, hidden from Photos (see [Archive](#archive))
@@ -46,40 +47,40 @@ The window uses a sidebar + content split.
 - **Albums**: item count, date range, who it's shared with or by, description, Share and Create share link buttons, a **⋯** menu with **Rename…** and **Edit Description…** (your own albums), and the linked-folder row with **Link folder** / **Sync**
 - **People**: face, name, photo count, age and birthday, a heart to favorite them, and the person's **⋯** menu (Rename, Set Birthday, Hide, Merge People)
 - **Tags**: color, photo count, parent tags, and the tag's **⋯** menu
-- **Places**, **Folders**, **Favorites**, **Archive**, and searches: the item count where Immich can count it; folders also show their full path
+- **Places**, map areas, **Folders**, **Favorites**, **Archive**, and searches: the item count where Immich can count it; folders also show their full path
 - **Trash**: the retention note with **Restore All** and **Empty Trash**
 
 **Back and Forward:** the header's back button, **Alt+Left**, the mouse back button, or a quick swipe right on a touch screen returns to the previous view, including pages such as Albums, People, Explore, and each level inside Tags and Folders. **Alt+Right** or the mouse forward button goes forward again. In the lightbox, the mouse back button closes it. A swipe from the very left edge still opens the sidebar.
 
 **Top bar title:** shows the current view's name (an album, a person, a tag, Favorites, and so on).
 
-**Mobile:** on narrow windows (under 600 px) a bar at the bottom switches between **Photos**, **Explore**, **Albums**, and **People**. It hides while you're selecting photos.
+**Mobile:** on narrow windows (under 600 px) a bar at the bottom switches between **Photos**, **Explore**, **Map**, **Albums**, and **People**. It hides while you're selecting photos.
 
 **Turned-off features:** when the library opens (and on refresh) it reads Immich's server features and your account's **Features** settings, and hides what's turned off:
 
-| Turned off | Hidden in Mimick |
-| :--- | :--- |
-| Trash (server) | **Trash**; deleting then warns that it's permanent |
+| Turned off                                    | Hidden in Mimick                                                   |
+| :-------------------------------------------- | :----------------------------------------------------------------- |
+| Trash (server)                                | **Trash**; deleting then warns that it's permanent                 |
 | Face recognition (server) or People (account) | **People**, the bottom-bar People button, and Explore's people row |
-| Smart search (server) | the **Smart Search** mode and Explore's Things |
-| OCR (server) | the **OCR** search mode and the OCR filter |
-| Reverse geocoding (server) | Explore's Places |
-| Search (server) | **Search** |
-| Tags (account) | **Tags**, the lightbox's Tags section, and the Tag search filter |
-| Folders / Shared Links (account) | **Folders** / **Shared Links** |
-| Ratings (account) | the Rating search filter |
+| Smart search (server)                         | the **Smart Search** mode and Explore's Things                     |
+| OCR (server)                                  | the **OCR** search mode and the OCR filter                         |
+| Reverse geocoding (server)                    | Explore's Places                                                   |
+| Map (server)                                  | **Map** and the lightbox's mini map                                |
+| Search (server)                               | **Search**                                                         |
+| Tags (account)                                | **Tags**, the lightbox's Tags section, and the Tag search filter   |
+| Folders / Shared Links (account)              | **Folders** / **Shared Links**                                     |
+| Ratings (account)                             | the Rating search filter                                           |
 
 If Mimick can't read these settings (for example, an API key without `userPreference.read`), everything stays visible.
 
 **Controls row** (one row above the content, at every window width):
 
-- **Timeline** toggle, on Photos only
 - source selector (**Remote / Local / Unified**), inside albums only
 - sort selector (**Newest / Filename / File Type**, or the album sorts on the Albums page), where there's something to sort
 - **Upload** button (invokes the manual multi-file picker)
 
-| Search Options | View Options |
-| :---: | :---: |
+|                                                        Search Options                                                         |                                                                         View Options                                                                         |
+| :---------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------------------: |
 | ![Search options](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/search_options_menu_library_view.png) | ![View options](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/library_view_showing_view_options_for_albums_remote_local_unified.png) |
 
 ---
@@ -90,7 +91,7 @@ If Mimick can't read these settings (for example, an API key without `userPrefer
 
 Assets load in pages of 50. Scroll to the bottom of the grid to load the next page. The footer label shows the current count.
 
-Thumbnails are loaded asynchronously. A placeholder is shown while the thumbnail downloads. Decoded thumbnails are cached in RAM up to the configured limit (`library_thumbnail_cache_mb`, default 80 MB).
+Thumbnails are loaded asynchronously. A placeholder is shown while the thumbnail downloads. Decoded thumbnails are cached in RAM (up to 20% of your RAM, between 500 MB and 3 GB) and freed when you close the library window.
 
 ### Sorting
 
@@ -103,9 +104,17 @@ Use the sort dropdown to order the current view by:
 
 Sort applies to the current source and page.
 
-### Timeline View
+### Photos Timeline
 
-The **Timeline** button in the header switches the Remote source between a standard paged grid and a timeline layout that groups assets by date. Timeline is only available for the Remote source; it is hidden when Local or Unified is active.
+When **Photos** (Remote) is sorted by **Newest**, it shows your whole library as a timeline, the same way Immich's web app does:
+
+- Photos are grouped under date headings, by day (`Mon, Oct 26`; the year is added for other years) or by month, or with no headings — see **Date Headings** under [Library Settings](#library-settings).
+- The full height of the library is known straight away, so the scrollbar never grows or jumps. Months that haven't loaded yet show as grey blocks.
+- Only what you scroll to is loaded: while you fling or scrub, tiles stay as placeholders, and the photos where you stop load first.
+- **Scrubber** (right edge): years and a dot per month, spaced by how many photos each month has. Hover to see the month under the pointer; click or drag to jump there.
+- **Phone-width windows**: instead of the scrubber, a small handle appears on the right edge while you scroll. Drag it to move through the library quickly; the month shows beside it.
+
+Sorting by **Filename** or **File Type**, and the Local and Unified sources, use the regular grid without headings or scrubber.
 
 ---
 
@@ -113,11 +122,11 @@ The **Timeline** button in the header switches the Remote source between a stand
 
 The source dropdown controls which assets the grid shows.
 
-| Source | What it shows |
-| :--- | :--- |
-| **Remote** | Assets fetched from the Immich server |
-| **Local** | Files in your configured watch folders, enumerated directly |
-| **Unified** | Remote assets merged with local sync state |
+| Source      | What it shows                                               |
+| :---------- | :---------------------------------------------------------- |
+| **Remote**  | Assets fetched from the Immich server                       |
+| **Local**   | Files in your configured watch folders, enumerated directly |
+| **Unified** | Remote assets merged with local sync state                  |
 
 Switching sources clears any active search and reloads from page 1.
 
@@ -141,11 +150,11 @@ The search entry appears in the header bar. Enter a query and press Enter or wai
 
 Use the mode dropdown next to the search entry:
 
-| Mode | What it searches | Server requirement |
-| :--- | :--- | :--- |
-| **Filename** | Filename and EXIF metadata fields | None |
+| Mode             | What it searches                                | Server requirement        |
+| :--------------- | :---------------------------------------------- | :------------------------ |
+| **Filename**     | Filename and EXIF metadata fields               | None                      |
 | **Smart Search** | CLIP-based semantic/natural-language similarity | Immich ML service running |
-| **OCR** | Text extracted from images | Immich ML service running |
+| **OCR**          | Text extracted from images                      | Immich ML service running |
 
 - Smart Search and OCR both require the Immich machine-learning service to be enabled and healthy on your server. Queries against a server without ML will return empty results or an error.
 - Filename mode works without ML and is the fastest option.
@@ -155,8 +164,8 @@ Use the mode dropdown next to the search entry:
   <img src="https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/search_view_with_thequickbrownfox_searched_ocr_mode.png" width="80%" alt="OCR search example" />
 </div>
 
-| Advanced Filters | Advanced Filters (More Options) |
-| :---: | :---: |
+|                                                     Advanced Filters                                                     |                                                      Advanced Filters (More Options)                                                       |
+| :----------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------: |
 | ![Filters](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/advanced_filters_menu_library_view.png) | ![Filters more](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/advanced_filters_menu_library_view_more_options.png) |
 
 ### Search by Tag
@@ -191,6 +200,44 @@ Use the **Refresh** button in the header to reload the Explore data. Sections th
 
 ---
 
+## Map
+
+Select **Map** in the sidebar to see every photo and video with a location.
+
+- Photos close together are grouped into a bubble showing how many there are; zoom in and the bubbles split apart. A single photo shows as a round thumbnail. Hover a bubble to see where it is.
+- Click a bubble or thumbnail to list those photos beside the map, titled after the most common place among them (below the map on narrow windows). The sidebar hides to make room and comes back when you close the list; drag the divider to resize. The lightbox, selection, and bulk actions work in the list as in any grid. The **×** in the list's header or **Back** returns to the map alone, and the bubble you opened stays highlighted until then.
+- The first visit zooms to fit all your photos. The map remembers where you were until you refresh. You can't zoom out past the point where the world fills the map's height.
+- Archived photos are not shown, matching Immich's web map.
+
+**Buttons over the map** (top right):
+
+| Button              | What it does                                                                           |
+| :------------------ | :------------------------------------------------------------------------------------- |
+| **+** / **−**       | Zoom in and out (scrolling, pinching, and double-clicking work too)                    |
+| Rotate left / right | Turn the map 45°; two-finger rotation works on touchpads and touch screens             |
+| Compass             | Appears while the map is turned; click it to point north again                         |
+| Photos              | **Show photos in this area** lists every photo currently on screen                     |
+| Location            | **Show my location** asks the desktop's location service for your position (see below) |
+| Layers              | The map style                                                                          |
+
+When the map is short (for example on a phone, with photos listed below it), the zoom and rotate buttons are hidden; pinch, scroll, and two-finger rotation still work, and the compass still appears while the map is turned.
+
+**Map styles:** **Immich** uses the style set on your server (**Administration → Settings → Map**), the same as Immich's web app. **Colorful**, **Natural**, **Muted**, **Gray**, and **Toner** are the free VersaTiles styles (also used by Home Assistant), and **OpenStreetMap** is the standard OpenStreetMap map. Every style except OpenStreetMap switches between light and dark with the system style. The choice applies to every map in Mimick and is remembered. If a style can't be loaded, the map shows OpenStreetMap instead.
+
+**Your location:** the first time, your desktop asks whether Mimick may see your location. Location services must be turned on (in GNOME, **Settings → Privacy → Location**). Mimick asks for your position only when you press the button, and only to show it on the map.
+
+### Setting a Location
+
+**Set Location…** (in the lightbox details pane, the right-click menu, or the selection bar's location button for many photos at once) opens a dialog with three ways to choose a spot:
+
+- **Search places** — type a city or town; results come from your Immich server. Click one to move the pin there.
+- **Click the map** — drops the pin where you click. Drag to pan and scroll to zoom as usual.
+- **Latitude, Longitude** — type or paste coordinates such as `38.7223, -9.1393`. The paste button reads them from the clipboard. To copy the location of another photo, use the copy button next to its **Coordinates** in the details pane, then paste it here.
+
+**Save** sends the location to Immich for every chosen photo. Immich fills in the city and country shortly after, once it has looked the place up.
+
+---
+
 ## Albums
 
 Select **Albums** in the sidebar to open the album landing page.
@@ -207,8 +254,8 @@ Three sections are shown:
 
 Click an album tile to open it in the grid view. The album is also added to the sidebar list for quick re-access.
 
-| Selected Album (Dark) | Album View (Sidebar Off) |
-| :---: | :---: |
+|                                               Selected Album (Dark)                                               |                                                         Album View (Sidebar Off)                                                          |
+| :---------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------: |
 | ![Album dark](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/selected_album_view_dark.png) | ![Album sidebar off](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/name_dark_album_selected_view_sidebar_off.png) |
 
 ### Creating an Album
@@ -240,6 +287,7 @@ In selection mode:
 **Bulk actions available:**
 
 - **Download** — saves selected remote assets to the configured download folder (local-only assets are skipped)
+- **Set location** — gives every selected photo you own the same location; photos other people own (from partners or shared albums) are left unchanged (see [Setting a Location](#setting-a-location))
 - **Move to trash** — moves selected remote assets to the Immich trash after a confirmation dialog. They can be restored from the [Trash](#trash) view or the Immich web UI. Local copies in your watch folders are kept, and local-only assets are skipped (the dialog says how many).
 - **Clear** — deselects all items without taking action
 
@@ -255,8 +303,8 @@ Selection mode exits automatically when all items are deselected.
 
 Click any asset in the grid to open it in the lightbox.
 
-| Lightbox (Details On) | Lightbox (Details Off) |
-| :---: | :---: |
+|                                                      Lightbox (Details On)                                                      |                                                      Lightbox (Details Off)                                                       |
+| :-----------------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------: |
 | ![Lightbox details on](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/lightbox_view_details_pane_on.png) | ![Lightbox details off](https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/lightbox_view_details_pane_off.png) |
 
 - The lightbox shows a preview image. If **Full Resolution Preview** is enabled in Settings → Behavior, it loads the original file instead of a server-generated proxy.
@@ -273,7 +321,8 @@ Click any asset in the grid to open it in the lightbox.
 - **Download** saves the original file to the configured download folder.
 - **Move to trash** (trash button or **Delete**) moves the asset to the Immich trash after a confirmation, then shows the next asset. If it was the last one the lightbox steps back; if nothing is left it closes. Local copies are kept.
 - **Edit Info…** in the details pane (also in the right-click menu) edits the description, the date taken, and the favorite flag (heart toggle). For the date, click the calendar button: pick a day, set the hour, minute, and second, then **Set Date** (local time). Only changed fields are sent to Immich. If you change the date, the grid reloads when you close the lightbox, since the asset moves in the timeline.
-- Right-clicking the picture opens the same context menu as the grid: Copy, Download, Open In, **Edit Info…**, and **Move to Trash**.
+- **Location**: photos with GPS coordinates show a small map with a pin under **Coordinates**; click it to open the [Map](#map) there. The copy button next to the coordinates copies them for pasting elsewhere. **Set Location…** next to **Edit Info…** sets or changes the location (see [Setting a Location](#setting-a-location)). As in Immich, **Edit Info…** and **Set Location…** only appear on photos you own.
+- Right-clicking the picture opens the same context menu as the grid: Copy, Download, Open In, **Edit Info…**, **Set Location…**, and **Move to Trash**.
 - **Recognized text**: when Immich found text in a photo (OCR), a text button appears in the action bar. Click it (or press **T**) to outline each piece of text and show a **Copy All Text** button over the photo.
   - With a mouse, the pointer becomes a text cursor over a box. Click a box to select it, drag across boxes to select everything between them in reading order, Shift-click to extend the selection, and Ctrl-click to add or remove one box. Hover a box to read it. **Ctrl+A** selects all.
   - On a touch screen, tap a box to add or remove it; dragging and pinching still move and zoom the photo.
@@ -300,10 +349,10 @@ Server assets show a **Tags** section in the details pane:
 
 When viewing an album, its header shows the linked local watch folder (if any) and two action buttons.
 
-| Button | Action |
-| :--- | :--- |
-| **Link folder** | Opens a picker to associate a local watch folder with this album |
-| **Sync** | Runs a bidirectional sync between the linked folder and the album |
+| Button          | Action                                                            |
+| :-------------- | :---------------------------------------------------------------- |
+| **Link folder** | Opens a picker to associate a local watch folder with this album  |
+| **Sync**        | Runs a bidirectional sync between the linked folder and the album |
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/nicx17/mimick/main/docs/screenshots/library_view_showing_sync_album_dialog_upload_download_apply_cancel.png" width="80%" alt="Album sync dialog" />
@@ -324,15 +373,15 @@ Album sync is on-demand — it runs only when you press **Sync** and does not ru
 
 These options are in **Settings → Behavior** and apply to the library view.
 
-| Setting | Default | Effect |
-| :--- | :--- | :--- |
-| **Full-Resolution Preview** | Off | When on, the lightbox loads the original file instead of the ~1440px server-generated preview. Uses more bandwidth. |
-| **Full RAW Decoding** | Off | Decode high-resolution sensor data instead of using fast embedded camera previews (slower). |
-| **Cache Decoded RAW Files** | Off | Store demosaiced RAW images on disk so re-opens are instant. Only applicable when Full RAW Decoding is enabled. |
-| **Show unnamed faces** | On | Show people with no assigned name in the Explore view. |
-| **Show hidden faces** | Off | Include hidden people in the Explore view. |
-| **Thumbnail Memory Cache (MB)** | 80 | RAM cap for decoded thumbnails. Increase to reduce re-fetches when scrolling through large grids. |
-| **Download Folder** | Not set | First download opens a folder picker; the chosen path is saved and reused for subsequent downloads. |
+| Setting                     | Default | Effect                                                                                                                                 |
+| :-------------------------- | :------ | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **Full-Resolution Preview** | Off     | When on, the lightbox loads the original file instead of the ~1440px server-generated preview. Uses more bandwidth.                    |
+| **Full RAW Decoding**       | Off     | Decode high-resolution sensor data instead of using fast embedded camera previews (slower).                                            |
+| **Cache Decoded RAW Files** | Off     | Store demosaiced RAW images on disk so re-opens are instant. Only applicable when Full RAW Decoding is enabled.                        |
+| **Show unnamed faces**      | On      | Show people with no assigned name in the Explore view.                                                                                 |
+| **Show hidden faces**       | Off     | Include hidden people in the Explore view.                                                                                             |
+| **Date Headings**           | By Day  | Dates between photos in the Photos timeline: **By Day**, **By Month**, or **Off**. Changes apply to an open library window right away. |
+| **Download Folder**         | Not set | First download opens a folder picker; the chosen path is saved and reused for subsequent downloads.                                    |
 
 See [Performance Tuning](Performance-Tuning) for guidance on choosing values for these settings.
 
@@ -410,6 +459,8 @@ See [Performance Tuning](Performance-Tuning) for guidance on choosing values for
 - The **Sharing** sidebar entry lists the partners you share your library with, and the people who share theirs with you.
 - **+** opens **Add Partner**: search for someone and press **Add**. Partners can see all your photos and videos. Listing people needs the `user.read` permission.
 - The trash button next to a partner stops sharing with them.
+- Click someone under **Sharing With You** to browse their photos as a timeline.
+- The switch next to someone under **Sharing With You** also shows their photos in your **Photos** timeline.
 
 ---
 
@@ -436,21 +487,21 @@ The **Trash** sidebar entry lists everything in the Immich trash in the normal g
 
 ## Keyboard Shortcuts
 
-| Key | Action |
-| :--- | :--- |
-| **Ctrl+?** | Show keyboard shortcuts (also **Keyboard Shortcuts** in the main menu) |
-| **F9** | Toggle sidebar |
-| **Esc** | Exit selection mode |
-| **Delete** | Move the selection (grid) or the current asset (lightbox) to the trash; in the Trash view, delete permanently |
-| **F** | Toggle favorite for the current asset (lightbox) |
-| **A** | Archive or unarchive the current asset (lightbox) |
-| **T** | Show or hide recognized text (lightbox, when Immich found text) |
-| **Ctrl+A** | Select all recognized text (lightbox, while shown) |
-| **Ctrl+C** | Copy the selected recognized text, or all of it when nothing is selected (lightbox) |
-| **Space** | Play or pause the current video (lightbox) |
-| **J** / **L** | Skip back / forward 10 seconds (lightbox video) |
-| **,** / **.** | Step one frame back / forward (lightbox video) |
-| **M** | Mute or unmute (lightbox video) |
-| **F11** | Toggle fullscreen (lightbox); **Esc** also exits |
-| **Alt+Left** / mouse back | Go back to the previous view (mouse back also closes the lightbox) |
-| **Alt+Right** / mouse forward | Go forward again after going back |
+| Key                           | Action                                                                                                        |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| **Ctrl+?**                    | Show keyboard shortcuts (also **Keyboard Shortcuts** in the main menu)                                        |
+| **F9**                        | Toggle sidebar                                                                                                |
+| **Esc**                       | Exit selection mode                                                                                           |
+| **Delete**                    | Move the selection (grid) or the current asset (lightbox) to the trash; in the Trash view, delete permanently |
+| **F**                         | Toggle favorite for the current asset (lightbox)                                                              |
+| **A**                         | Archive or unarchive the current asset (lightbox)                                                             |
+| **T**                         | Show or hide recognized text (lightbox, when Immich found text)                                               |
+| **Ctrl+A**                    | Select all recognized text (lightbox, while shown)                                                            |
+| **Ctrl+C**                    | Copy the selected recognized text, or all of it when nothing is selected (lightbox)                           |
+| **Space**                     | Play or pause the current video (lightbox)                                                                    |
+| **J** / **L**                 | Skip back / forward 10 seconds (lightbox video)                                                               |
+| **,** / **.**                 | Step one frame back / forward (lightbox video)                                                                |
+| **M**                         | Mute or unmute (lightbox video)                                                                               |
+| **F11**                       | Toggle fullscreen (lightbox); **Esc** also exits                                                              |
+| **Alt+Left** / mouse back     | Go back to the previous view (mouse back also closes the lightbox)                                            |
+| **Alt+Right** / mouse forward | Go forward again after going back                                                                             |

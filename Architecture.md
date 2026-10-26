@@ -111,7 +111,9 @@ Thread-safe upload orchestrator using a single `Arc<Mutex<AppState>>` for all co
 - Active URL cached in `Mutex<Option<String>>`; cleared on network error to force re-check
 - Files streamed with `reqwest::multipart::Part::stream_with_length` -- zero RAM buffering
 - Full 40-char SHA-1 hex used as `device_asset_id` for reliable Immich server-side deduplication
-- Connection pool: max 1 idle connection per host, 30s idle timeout
+- Connection pool: up to 24 idle connections per host (one per download slot below), 90s idle timeout, so thumbnail bursts reuse connections
+- Image downloads use two permit pools: 16 for grid thumbnails and 8 for previews and originals, so the lightbox never waits behind the grid
+- Explore places come from `GET /api/search/cities` (one asset per city), falling back to paging `/api/search/metadata` when that fails
 - Single shared instance via `AppContext` -- no new reqwest pool per window open
 - Structured error diagnostics with actionable guidance for common failure modes
 - Extended endpoints for library integration (Explore, Albums, Search, Smart Search, OCR)
@@ -135,6 +137,7 @@ Provides fast, responsive image previews for the Library View.
 - Two-tier caching mechanism:
   - **Memory Cache**: `lru::LruCache` for instantaneous rendering while browsing.
   - **Disk Cache**: Persisted to `~/.cache/mimick/thumbnails/` to survive application restarts.
+- The memory cache is cleared when the library window closes; 3s later `malloc_trim(0)` hands the freed memory back to the system, since glibc otherwise keeps it in per-thread arenas.
 
 ### 7. Local Source & Album Sync (`src/library/local_source.rs`, `src/library/album_sync.rs`)
 
@@ -148,7 +151,7 @@ Supports bidirectional synchronization directly from the Albums page.
 
 - Uses `ksni` (D-Bus StatusNotifierItem)
 - Clicking tray actions sends signals back to the GTK main loop -- **no child process spawned**
-- A `glib::timeout_add_local(250ms)` in the GTK main loop polls an `Arc<Mutex<bool>>` flag set by the Tokio watch-forward task; on trigger, calls `open_settings_if_needed` in-process
+- The Tokio watch-forward task sets an `Arc<Mutex<bool>>` flag and wakes a `tokio::sync::Notify`; a `spawn_local` future on the GTK main loop awaits it and handles the request in-process (no polling timer)
 
 ### 9. Runtime Environment (`src/runtime_env.rs`)
 
@@ -176,6 +179,7 @@ Maintains a persistent map of previously synced files at `~/.local/share/mimick/
 - Used during startup scans to skip unchanged files and avoid redundant uploads
 - Detects when a file's content has changed (checksum mismatch) and re-queues it
 - Detects album-target changes and triggers reassociation without re-uploading the file data
+- Written as compact JSON only when something changed: every 10s on the blocking pool, and when the upload queue goes idle (after the shared state lock is released)
 
 ### 12. Notifications (`src/notifications.rs`)
 
@@ -232,6 +236,12 @@ Full-screen viewer with its own multi-format decoder pipeline, independent of th
 - Assets with `isEdited` load Immich's edited render: previews via `/thumbnail?size=preview&edited=true`, cached under `preview-edited:{id}`, and originals via `/original?edited=true`, cached as `{id}-edited.bin` so the decoder sniffs the format. A matching local file is used only when the edited render can't be fetched; unedited assets keep their existing URLs and cache keys
 - Recognized text (`lightbox/ocr.rs`) fetches `/api/assets/{id}/ocr` once the picture loads (dropped if the user has moved on) and draws the boxes on a non-interactive `DrawingArea` overlaid on the picture stack inside the scroller, so it pans and zooms with the photo. Box corners are normalized to the edited image and mapped into the picture's contain-fit rect; boxes are grouped into rows and sorted into reading order. Input is handled on the scroller: a capture-phase drag gesture claims mouse presses on a box for selection, while touch taps toggle boxes and touch drags keep panning
 - EXIF details fetched via the API for remote assets or via `local_exif` for local files (skipped entirely for videos)
+- Maps (`src/library/map/`) use libshumate. `tiles.rs` loads the chosen style (`styles.rs`: the server's URLs from `/api/server/config`, a VersaTiles palette, or OpenStreetMap; saved as `library_map_style`) once and gives every map its light or dark source to match `AdwStyleManager`, falling back to OpenStreetMap raster tiles. The three most recently used styles stay loaded, so switching back is instant; a style's light and dark variants, and each one's TileJSON and sprite sheet, download in parallel. `style.rs` prepares the MapLibre style for libshumate's vector renderer: TileJSON links are fetched and embedded, `is-supported-script` becomes `true`, any layer libshumate still rejects is dropped, and the sprite sheet is loaded separately. Tiles are cached by libshumate under a per-style id
+- The Map page (`map/view.rs`) loads `/api/map/markers` and clusters them at the current integer zoom (`map/cluster.rs`): markers are binned into 60 px Web Mercator cells, and the fullest bins absorb neighbouring bins whose centres are within 60 px. Clustering runs on a blocking worker thread; the levels just above and below the current one are computed ahead, five levels stay cached, and results for markers that have since reloaded are dropped. Until a new level is ready the previous markers stay on screen. Only clusters within the (rotated) viewport plus the radius are added to the marker layer, refreshed at most every 120 ms while the map moves, and only the difference is added or removed; single photos are keyed by marker rather than zoom level, so their widgets and thumbnails survive zooming. Thumbnails load through the thumbnail cache and are cancelled once their marker is gone; tooltips work out the place only on hover. Size changes come from an overlaid `DrawingArea`'s `resize` signal
+- libshumate repeats the world vertically once it is shorter than the map, so `map/camera.rs` raises the zoom and clamps the centre latitude on every viewport change to keep the map's (rotated) height inside one world
+- `map/layout.rs` puts the map and the content stack in a `GtkPaned`: the map alone for `LibraryPage::Map`, and beside the grid (vertical under 600 px) for `LibrarySource::MapArea`, which pages through the chosen asset IDs 32 at a time with `GET /api/assets/{id}`, 16 requests in parallel. The grid, lightbox, selection, and bulk bar are the normal ones. Switching between map areas replaces the history entry, and the sidebar is hidden while the list is open and restored after
+- **Show my location** (`map/locate.rs`) uses the XDG Location portal through ashpd (street accuracy, 20 s timeout), so the Flatpak needs no extra permission
+- **Set Location** (`map/location_dialog.rs`) searches `/api/search/places` and saves with one `PUT /api/assets` for all chosen IDs. The details-pane mini map (`map/minimap.rs`) is a non-interactive map inside a button that opens the Map page there; one instance per window is moved between photos, so its tiles stay drawn
 
 ### 18. State & Persistence
 
